@@ -328,6 +328,7 @@ function useStore() {
       popis: old?.popis || null, pozn, read: false,
     }).catch(() => null);
     setTx(p => p.map(x => x.id === id ? { ...x, storno: true, storno_pozn: pozn } : x));
+    sendToFaktury(id, true);
     if (notif) setNotifs(p => [{
       id: notif.id, type: "storno", tx_id: id,
       user_id: userId, popis: old?.popis, pozn,
@@ -351,6 +352,7 @@ function useStore() {
       popis: old?.popis || null, pozn, read: false,
     }).catch(() => null);
     setTx(p => p.map(x => x.id === id ? { ...x, ...row } : x));
+    sendToFaktury(id, true);
     if (notif) setNotifs(p => [{
       id: notif.id, type: "edit", tx_id: id,
       user_id: userId, popis: old?.popis, pozn,
@@ -365,6 +367,7 @@ function useStore() {
       user_id: userId, pozn: null, before_data: null,
     }).catch(() => {});
     setTx(p => p.map(x => x.id === id ? { ...x, approved: true } : x));
+    sendToFaktury(id, true);
   };
 
   // ── NOTIFIKACE ────────────────────────────────────────────
@@ -436,6 +439,15 @@ function useStore() {
     return url;
   };
 
+  // Přepošle účtenku do Faktur (api/faktury.js). Fire-and-forget: když to nevyjde, ukládání se nijak neovlivní,
+  // doklad se dá poslat znovu (stejné id = žádný duplikát).
+  const sendToFaktury = (txId, update = false) => {
+    try {
+      fetch("/api/faktury", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: txId, update }), keepalive: true })
+        .catch(() => {});
+    } catch { /* nic */ }
+  };
+
   return {
     // data
     firmy, zamestnanci: zam, assignments: asgn, kategorie: kat,
@@ -449,7 +461,7 @@ function useStore() {
     addFirma, updateFirma, delFirma,
     addZam, updateZam, delZam, toggleAsgn,
     addKat, delKat,
-    addTx, stornoTx, editTx, approveTx,
+    addTx, stornoTx, editTx, approveTx, sendToFaktury,
     markNotifsRead,
     addLimit, delLimit,
   };
@@ -951,7 +963,7 @@ function TxForm({ user, store, firmy, defF, onBack, nt }) {
     try {
       const saved = await store.addTx(txData);
       if (fileObj && saved?.id) {
-        try { await store.uploadReceipt(fileObj, saved.id, user.id); }
+        try { await store.uploadReceipt(fileObj, saved.id, user.id); store.sendToFaktury(saved.id); }
         catch (e) { nt("Příloha se nepodařila: " + e.message, "error"); }
       }
       const katName = f.kategorie_id ? store.kategorie.find(k => k.id === Number(f.kategorie_id))?.nazev : null;
@@ -1128,7 +1140,8 @@ function OverviewTab({ store, nt, user, visibleFirmyIds }) {
   const [fStatus, setFStatus] = useState("");
   const [stornoId, setStornoId] = useState(null);
   const [editId, setEditId] = useState(null);
-  const [detailId, setDetailId] = useState(null);
+  // odkaz z Faktur: ?tx=<id> rovnou otevře detail transakce
+  const [detailId, setDetailId] = useState(() => Number(new URLSearchParams(window.location.search).get("tx")) || null);
   const [previewUrl, setPreviewUrl] = useState(null);
 
   const allTx = store.transakce.filter(t => visibleFirmyIds.includes(t.firma_id));
