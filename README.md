@@ -1,1 +1,18 @@
 # helenka-pokladni-denik
+
+## Napojení na Faktury (jednosměrně Helenka → Faktury)
+
+Po uložení výdaje s přílohou (účtenkou) pošle aplikace jeho `id` na `/api/faktury`
+(Vercel funkce `api/faktury.js`). Ta si výdaj načte ze Supabase a účtenku odešle do
+Faktur (`POST /api/v1/uctenky`) jako doklad ke schválení. Zpět se nic nevrací.
+
+Nastavení ve Vercelu — **jen pro Production** (Preview sdílí živou DB, nenastavovat):
+
+- `FAKTURY_API_URL` — např. `https://alba-rosa.cz/faktury/api/v1`
+- `FAKTURY_TOKENS` — JSON `{"1":"fk_…"}`: klíč je `firma_id` z Helenky, hodnota API token
+  firmy ve Fakturách (Nastavení firmy → API, oprávnění „účtenky“).
+
+Bez těchto proměnných funkce nic neposílá (vrací `skipped`) a Helenka funguje jako dřív.
+Posílají se jen výdaje s přílohou, ne vklady ani storna. Opakované volání nevytvoří
+duplicitu (`external_id = helenka-<id>`). Selhání Faktur neovlivní ukládání v Helence.
+Tokeny nikdy do repozitáře — repo je veřejné.

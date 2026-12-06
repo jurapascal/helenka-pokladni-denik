@@ -436,6 +436,15 @@ function useStore() {
     return url;
   };
 
+  // Přepošle účtenku do Faktur (api/faktury.js). Fire-and-forget: když to nevyjde, ukládání se nijak neovlivní,
+  // doklad se dá poslat znovu (stejné id = žádný duplikát).
+  const sendToFaktury = (txId) => {
+    try {
+      fetch("/api/faktury", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: txId }), keepalive: true })
+        .catch(() => {});
+    } catch { /* nic */ }
+  };
+
   return {
     // data
     firmy, zamestnanci: zam, assignments: asgn, kategorie: kat,
@@ -449,7 +458,7 @@ function useStore() {
     addFirma, updateFirma, delFirma,
     addZam, updateZam, delZam, toggleAsgn,
     addKat, delKat,
-    addTx, stornoTx, editTx, approveTx,
+    addTx, stornoTx, editTx, approveTx, sendToFaktury,
     markNotifsRead,
     addLimit, delLimit,
   };
@@ -951,7 +960,7 @@ function TxForm({ user, store, firmy, defF, onBack, nt }) {
     try {
       const saved = await store.addTx(txData);
       if (fileObj && saved?.id) {
-        try { await store.uploadReceipt(fileObj, saved.id, user.id); }
+        try { await store.uploadReceipt(fileObj, saved.id, user.id); store.sendToFaktury(saved.id); }
         catch (e) { nt("Příloha se nepodařila: " + e.message, "error"); }
       }
       const katName = f.kategorie_id ? store.kategorie.find(k => k.id === Number(f.kategorie_id))?.nazev : null;
