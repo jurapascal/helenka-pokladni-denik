@@ -4,7 +4,8 @@
 
 Po uložení výdaje s přílohou (účtenkou) pošle aplikace jeho `id` na `/api/faktury`
 (Vercel funkce `api/faktury.js`). Ta si výdaj načte ze Supabase a účtenku odešle do
-Faktur (`POST /api/v1/uctenky`) jako doklad ke schválení. Zpět se nic nevrací.
+Faktur (`POST /api/v1/uctenky`) jako doklad ke schválení. Zpět se nic nevrací. Po úpravě, schválení nebo stornu se doklad ve Fakturách obnoví
+(kategorie → kód nákladů podle názvu, způsob platby, částky, schválení, odkaz `?tx=<id>` zpět do Helenky).
 
 Nastavení ve Vercelu — **jen pro Production** (Preview sdílí živou DB, nenastavovat):
 
