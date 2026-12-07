@@ -2,10 +2,12 @@
 
 ## Napojení na Faktury (jednosměrně Helenka → Faktury)
 
-Po uložení výdaje s přílohou (účtenkou) pošle aplikace jeho `id` na `/api/faktury`
-(Vercel funkce `api/faktury.js`). Ta si výdaj načte ze Supabase a účtenku odešle do
-Faktur (`POST /api/v1/uctenky`) jako doklad ke schválení. Zpět se nic nevrací. Po úpravě, schválení nebo stornu se doklad ve Fakturách obnoví
-(kategorie → kód nákladů podle názvu, způsob platby, částky, schválení, odkaz `?tx=<id>` zpět do Helenky).
+Výdaj s přílohou (účtenkou) jde do Faktur **až po schválení v Helence**: po kliknutí na „Schválit“
+pošle aplikace jeho `id` na `/api/faktury` (Vercel funkce `api/faktury.js`). Ta si výdaj načte ze
+Supabase a účtenku odešle do Faktur (`POST /api/v1/uctenky`) jako doklad ke schválení. Uložení
+neschváleného výdaje do Faktur nic neposílá. Zpět se nic nevrací. Po úpravě nebo stornu se doklad
+ve Fakturách obnoví (kategorie → kód nákladů podle názvu, způsob platby, částky, schválení,
+odkaz `?tx=<id>` zpět do Helenky); storno ho ve Fakturách zruší.
 
 Nastavení ve Vercelu — **jen pro Production** (Preview sdílí živou DB, nenastavovat):
 
@@ -14,6 +16,6 @@ Nastavení ve Vercelu — **jen pro Production** (Preview sdílí živou DB, nen
   firmy ve Fakturách (Nastavení firmy → API, oprávnění „účtenky“).
 
 Bez těchto proměnných funkce nic neposílá (vrací `skipped`) a Helenka funguje jako dřív.
-Posílají se jen výdaje s přílohou, ne vklady ani storna. Opakované volání nevytvoří
+Posílají se jen schválené výdaje s přílohou, ne vklady ani storna. Opakované volání nevytvoří
 duplicitu (`external_id = helenka-<id>`). Selhání Faktur neovlivní ukládání v Helence.
 Tokeny nikdy do repozitáře — repo je veřejné.
