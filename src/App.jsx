@@ -367,7 +367,7 @@ function useStore() {
       user_id: userId, pozn: null, before_data: null,
     }).catch(() => {});
     setTx(p => p.map(x => x.id === id ? { ...x, approved: true } : x));
-    sendToFaktury(id, true);
+    sendToFaktury(id, true, true);
   };
 
   // ── NOTIFIKACE ────────────────────────────────────────────
@@ -441,9 +441,9 @@ function useStore() {
 
   // Přepošle účtenku do Faktur (api/faktury.js). Fire-and-forget: když to nevyjde, ukládání se nijak neovlivní,
   // doklad se dá poslat znovu (stejné id = žádný duplikát).
-  const sendToFaktury = (txId, update = false) => {
+  const sendToFaktury = (txId, update = false, approve = false) => {
     try {
-      fetch("/api/faktury", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: txId, update }), keepalive: true })
+      fetch("/api/faktury", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: txId, update, approve }), keepalive: true })
         .catch(() => {});
     } catch { /* nic */ }
   };

@@ -7,7 +7,9 @@
 // external_id `helenka-<id>` zajistí, že vznikne jen jeden doklad.
 //
 // Do Faktur jde výdaj až SCHVÁLENÝ v Helence: uložení neschváleného výdaje nic neposílá, doklad
-// ve Fakturách vznikne po kliknutí na „Schválit“ (klient pak volá funkci s {"id", "update": true}).
+// ve Fakturách vznikne po kliknutí na „Schválit“ (klient volá funkci s {"id", "update": true, "approve": true}).
+// Úprava už schváleného výdaje ({"id", "update": true}) doklad jen obnoví, nový kvůli ní nevznikne:
+// starší schválené účtenky z doby před napojením se tak do Faktur samy nedostanou.
 // Do Faktur jde i to, co Helenka o výdaji ví: kategorie (→ kód nákladů podle názvu), způsob platby,
 // částky, schválení a odkaz zpět do Helenky. Po úpravě nebo stornu klient zavolá funkci znovu
 // s {"id", "update": true}: Faktury doklad jen obnoví (nový nevytvoří, dokud výdaj není schválený).
@@ -52,6 +54,7 @@ export default async function handler(req, res) {
   try { if (typeof body0 === "string") body0 = JSON.parse(body0 || "{}"); } catch { body0 = {}; }
   const id = Number(body0?.id);
   const update = !!body0?.update;
+  const approve = !!body0?.approve; // klik na „Schválit“
   if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ ok: false, error: "Chybí id transakce." });
 
   try {
@@ -65,7 +68,7 @@ export default async function handler(req, res) {
     if (!t.priloha_url || !t.priloha_url.startsWith(PUBLIC_PREFIX)) return res.status(200).json({ ok: true, skipped: "bez přílohy" });
     // nový doklad ve Fakturách založí jen schválený výdaj; neschválený (nebo stornovaný) jen obnoví ten,
     // který už tam je (třeba poslaný dřív, než se posílalo až po schválení)
-    const create = !!t.approved && !t.storno;
+    const create = !!t.approved && !t.storno && (approve || !update);
     if (!create && !update && !t.storno) return res.status(200).json({ ok: true, skipped: "čeká na schválení v Helence" });
 
     const [z] = await sbGet(`zamestnanci?id=eq.${t.zamestnanec_id}&select=jmeno`);
