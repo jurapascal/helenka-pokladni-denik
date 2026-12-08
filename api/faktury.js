@@ -6,9 +6,12 @@
 // Faktury fotku vytěží, zkontrolují a pustí do schvalování. Opakované volání je bezpečné:
 // external_id `helenka-<id>` zajistí, že vznikne jen jeden doklad.
 //
+// Do Faktur jde výdaj až SCHVÁLENÝ v Helence: uložení neschváleného výdaje nic neposílá, doklad
+// ve Fakturách vznikne po kliknutí na „Schválit“ (klient pak volá funkci s {"id", "update": true}).
 // Do Faktur jde i to, co Helenka o výdaji ví: kategorie (→ kód nákladů podle názvu), způsob platby,
-// částky, schválení a odkaz zpět do Helenky. Po úpravě, schválení nebo stornu klient zavolá funkci
-// znovu s {"id", "update": true}: Faktury doklad jen obnoví (nový nevytvoří). Jde jen směr Helenka → Faktury.
+// částky, schválení a odkaz zpět do Helenky. Po úpravě nebo stornu klient zavolá funkci znovu
+// s {"id", "update": true}: Faktury doklad jen obnoví (nový nevytvoří, dokud výdaj není schválený).
+// Jde jen směr Helenka → Faktury.
 //
 // Nastavení ve Vercelu (Environment Variables), bez nich funkce nic neposílá:
 //   FAKTURY_API_URL  např. https://alba-rosa.cz/faktury/api/v1
@@ -60,6 +63,10 @@ export default async function handler(req, res) {
     // storno se do Faktur jen doplní k dokladu, který tam už je (nový se kvůli němu nezakládá)
     if (t.typ !== "vydaj" || t.is_vklad) return res.status(200).json({ ok: true, skipped: "není výdaj s dokladem" });
     if (!t.priloha_url || !t.priloha_url.startsWith(PUBLIC_PREFIX)) return res.status(200).json({ ok: true, skipped: "bez přílohy" });
+    // nový doklad ve Fakturách založí jen schválený výdaj; neschválený (nebo stornovaný) jen obnoví ten,
+    // který už tam je (třeba poslaný dřív, než se posílalo až po schválení)
+    const create = !!t.approved && !t.storno;
+    if (!create && !update && !t.storno) return res.status(200).json({ ok: true, skipped: "čeká na schválení v Helence" });
 
     const [z] = await sbGet(`zamestnanci?id=eq.${t.zamestnanec_id}&select=jmeno`);
     const [k] = t.kategorie_id ? await sbGet(`kategorie?id=eq.${t.kategorie_id}&select=nazev`) : [];
@@ -91,7 +98,7 @@ export default async function handler(req, res) {
     form.append("paid", "1");
     if (t.created_at) form.append("paid_date", t.created_at.slice(0, 10));
     if (t.storno) form.append("cancelled", "1");
-    if (update || t.storno) form.append("update_only", "1");
+    if (!create) form.append("update_only", "1");
     form.append("force", "1"); // doklad už je v Helence uložený, do Faktur má jít i špatně čitelný (označí se ke kontrole)
 
     const r = await fetch(`${base}/uctenky`, { method: "POST", headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, body: form });
