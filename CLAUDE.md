@@ -72,3 +72,7 @@ Do repa nikdy (repo je veřejné). Tokeny jen do zdejšího `.env`
   omylem ukládaly do jiné firmy). Otevřené: rozdíl zůstatků v Eventu
   (Jakub +46 tis., AdamT −21 tis.) ověřit s klientem; PINy a zápis do DB
   jsou přes veřejný anon klíč dostupné komukoli.
+- 8. 12. 2026 — sloučen PR #2 od Jiřího (`jurapascal`, PR #1 s napojením sloučil
+  dřív přímo na GitHubu): Vercel funkce `api/faktury.js` posílá účtenky do Faktur
+  (popis v README). Doklad ve Fakturách vzniká až po „Schválit“ v Helence; úprava
+  schváleného výdaje ho založí, pokud tam ještě není.
